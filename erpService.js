@@ -811,7 +811,8 @@ export function parseAttendanceHtml(html, usn) {
   const studentName = nameMatch ? decodeHtmlEntities(nameMatch[1].trim()) : 'Student';
 
   const subjects = [];
-  let overall = { conducted: 0, attended: 0, absent: 0, percentage: 0 };
+  let overall = { conducted: 0, attended: 0, absent: 0, noAttendance: 0, pending: 0, totalSlots: 0, percentage: 0 };
+  let headerMap = null;
 
   const tableIdx = html.indexOf('id="tblAttendance"');
   if (tableIdx !== -1) {
@@ -831,12 +832,48 @@ export function parseAttendanceHtml(html, usn) {
 
       if (cells.length < 5) continue;
 
+      if (cells[0].toLowerCase() === 'sr.' || cells[1]?.toLowerCase().includes('slot type')) {
+        const findCol = (re) => {
+          const idx = cells.findIndex((c) => re.test(c));
+          return idx !== -1 ? idx : null;
+        };
+        headerMap = {
+          slotType: findCol(/slot\s*type/i) ?? 1,
+          course: findCol(/course|subject/i) ?? 2,
+          conducted: findCol(/conducted|total/i) ?? 3,
+          present: findCol(/present|attended/i) ?? 4,
+          absent: findCol(/absent/i) ?? 5,
+          noAttendance: findCol(/no\s*attendance|^na$|not\s*marked/i),
+          pending: findCol(/pending/i),
+          percentage: findCol(/%|percentage|att/i) ?? (cells.length - 1),
+        };
+        continue;
+      }
+
       if (cells[0].toLowerCase().includes('total') || cells[1]?.toLowerCase().includes('total')) {
-        const conducted = parseInt(cells[cells.length - 4], 10) || 0;
-        const attended = parseInt(cells[cells.length - 3], 10) || 0;
-        const absent = parseInt(cells[cells.length - 2], 10) || 0;
         const pctStr = cells[cells.length - 1]?.replace('%', '').trim();
         const parsedPct = parseFloat(pctStr);
+        const hasExtraCols = headerMap && (headerMap.noAttendance != null || headerMap.pending != null);
+        let conducted = 0;
+        let attended = 0;
+        let absent = 0;
+        let noAttendance = 0;
+        let pending = 0;
+
+        if (!hasExtraCols) {
+          conducted = parseInt(cells[cells.length - 4], 10) || 0;
+          attended = parseInt(cells[cells.length - 3], 10) || 0;
+          absent = parseInt(cells[cells.length - 2], 10) || 0;
+        } else {
+          const shift = headerMap.course ?? 2;
+          const getVal = (colIdx) => (colIdx != null ? parseInt(cells[Math.max(0, colIdx - shift)], 10) || 0 : 0);
+          conducted = getVal(headerMap.conducted);
+          attended = getVal(headerMap.present);
+          absent = getVal(headerMap.absent);
+          noAttendance = getVal(headerMap.noAttendance);
+          pending = getVal(headerMap.pending);
+        }
+
         const percentage = Number.isFinite(parsedPct)
           ? parsedPct
           : (conducted > 0 ? (attended / conducted) * 100 : 0);
@@ -844,21 +881,22 @@ export function parseAttendanceHtml(html, usn) {
           conducted,
           attended,
           absent,
+          noAttendance,
+          pending,
+          totalSlots: conducted + noAttendance + pending,
           percentage: Math.round(percentage * 100) / 100,
         };
         continue;
       }
 
-      if (cells[0].toLowerCase() === 'sr.' || cells[1]?.toLowerCase().includes('slot type')) {
-        continue;
-      }
-
-      const slotType = cells[1] || 'Theory';
-      const courseRaw = cells[2] || '';
-      const conducted = parseInt(cells[3], 10) || 0;
-      const attended = parseInt(cells[4], 10) || 0;
-      const absent = parseInt(cells[5], 10) || 0;
-      const pctStr = cells[6]?.replace('%', '').trim();
+      const slotType = cells[headerMap?.slotType ?? 1] || 'Theory';
+      const courseRaw = cells[headerMap?.course ?? 2] || '';
+      const conducted = parseInt(cells[headerMap?.conducted ?? 3], 10) || 0;
+      const attended = parseInt(cells[headerMap?.present ?? 4], 10) || 0;
+      const absent = parseInt(cells[headerMap?.absent ?? 5], 10) || 0;
+      const noAttendance = headerMap?.noAttendance != null ? (parseInt(cells[headerMap.noAttendance], 10) || 0) : 0;
+      const pending = headerMap?.pending != null ? (parseInt(cells[headerMap.pending], 10) || 0) : 0;
+      const pctStr = cells[headerMap?.percentage ?? 6]?.replace('%', '').trim();
       const parsedPct = parseFloat(pctStr);
       const pct = Number.isFinite(parsedPct)
         ? parsedPct
@@ -877,6 +915,8 @@ export function parseAttendanceHtml(html, usn) {
         conducted,
         attended,
         absent,
+        noAttendance,
+        pending,
         percentage: Math.round(pct * 100) / 100,
       });
     }
@@ -886,12 +926,25 @@ export function parseAttendanceHtml(html, usn) {
     const totalConducted = subjects.reduce((sum, s) => sum + s.conducted, 0);
     const totalAttended = subjects.reduce((sum, s) => sum + s.attended, 0);
     const totalAbsent = subjects.reduce((sum, s) => sum + s.absent, 0);
+    const totalNoAtt = subjects.reduce((sum, s) => sum + (s.noAttendance || 0), 0);
+    const totalPending = subjects.reduce((sum, s) => sum + (s.pending || 0), 0);
     overall = {
       conducted: totalConducted,
       attended: totalAttended,
       absent: totalAbsent,
+      noAttendance: totalNoAtt,
+      pending: totalPending,
+      totalSlots: totalConducted + totalNoAtt + totalPending,
       percentage: totalConducted > 0 ? Math.round((totalAttended / totalConducted) * 10000) / 100 : 0,
     };
+  } else {
+    if (!overall.noAttendance && subjects.length > 0) {
+      overall.noAttendance = subjects.reduce((sum, s) => sum + (s.noAttendance || 0), 0);
+    }
+    if (!overall.pending && subjects.length > 0) {
+      overall.pending = subjects.reduce((sum, s) => sum + (s.pending || 0), 0);
+    }
+    overall.totalSlots = overall.conducted + (overall.noAttendance || 0) + (overall.pending || 0);
   }
 
   return {
