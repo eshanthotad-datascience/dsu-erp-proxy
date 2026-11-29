@@ -1,0 +1,18 @@
+{
+  "name": "dsu-erp-proxy",
+  "version": "1.0.0",
+  "description": "Lightweight proxy server that relays DSU ERP (ums.mydsi.org) requests for the DSU Hub frontend",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cors": "^2.8.5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
