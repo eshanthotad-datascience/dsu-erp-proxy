@@ -1,0 +1,43 @@
+{
+  "university": "Dayananda Sagar University (DSU)",
+  "academicYear": "2026-2027",
+  "currentSemesterType": "ODD",
+  "minimumAttendance": 75,
+  "condonationThreshold": 65,
+  "saturdayRule": "OFF_2ND_4TH",
+  "semesters": {
+    "ODD": {
+      "name": "Odd Semester 2026 (Sem 1, 3, 5, 7)",
+      "startDate": "2026-08-17",
+      "lastWorkingDay": "2026-12-19",
+      "endDate": "2026-12-24",
+      "examStartDate": "2027-01-04"
+    },
+    "EVEN": {
+      "name": "Even Semester 2027 (Sem 2, 4, 6, 8)",
+      "startDate": "2027-01-18",
+      "lastWorkingDay": "2027-05-22",
+      "endDate": "2027-05-29",
+      "examStartDate": "2027-06-07"
+    }
+  },
+  "semesterStartDate": "2026-08-17",
+  "lastWorkingDay": "2026-12-19",
+  "semesterEndDate": "2026-12-24",
+  "examStartDate": "2027-01-04",
+  "holidays": [
+    { "date": "2026-08-15", "name": "Independence Day" },
+    { "date": "2026-09-14", "name": "Ganesh Chaturthi" },
+    { "date": "2026-10-02", "name": "Mahatma Gandhi Jayanti" },
+    { "date": "2026-10-19", "name": "Ayudha Puja / Maha Navami" },
+    { "date": "2026-10-20", "name": "Vijayadashami" },
+    { "date": "2026-10-29", "name": "Maharshi Valmiki Jayanti" },
+    { "date": "2026-11-01", "name": "Kannada Rajyotsava" },
+    { "date": "2026-11-08", "name": "Naraka Chaturdashi" },
+    { "date": "2026-11-10", "name": "Deepavali / Balipadyami" },
+    { "date": "2026-11-27", "name": "Kanakadasa Jayanti" },
+    { "date": "2026-12-25", "name": "Christmas" },
+    { "date": "2027-01-15", "name": "Makara Sankranti" },
+    { "date": "2027-01-26", "name": "Republic Day" }
+  ]
+}

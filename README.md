@@ -1,43 +1,33 @@
 # DSU ERP Proxy
 
-A lightweight Express proxy that relays DSU ERP (`ums.mydsi.org`) requests for the [DSU Hub](https://dsu-paper-hub-l31l.vercel.app) frontend.
+A lightweight Express proxy that relays DSU ERP (`ums.mydsi.org`) requests for [DSU Hub](https://dsu-paper-hub-l31l.vercel.app), returning full student profile, attendance (`#tblAttendance`), and parsed weekly timetable (`#sample_1`) + calendar projections.
 
-## Why This Exists
+## Endpoints
 
-Vercel's cloud servers (even Mumbai `bom1` region) are blocked by DSU's campus firewall from reaching `ums.mydsi.org`. This proxy runs on a network that **can** reach the ERP, forwarding requests from the DSU Hub frontend.
+- `GET /health` — Health check (`{ "status": "ok" }`)
+- `GET /test-erp` — Connectivity probe to `https://ums.mydsi.org/Login.aspx/DSU`
+- `POST /api/erp/attendance` — Body: `{ "username": "<USN>", "password": "<PASSWORD>" }`
 
-## Deploy to Railway (Free)
+## Deploy to Railway or Render
 
-1. Push this folder to a GitHub repo (or upload directly)
-2. Go to [railway.app](https://railway.app) → New Project → Deploy from GitHub
-3. Set environment variables:
-   ```
-   PORT=3001
-   ALLOWED_ORIGIN=https://dsu-paper-hub-l31l.vercel.app
-   ```
-4. After deploy, copy your Railway URL (e.g. `https://dsu-erp-proxy.up.railway.app`)
-5. In Vercel Dashboard → DSU Hub project → Settings → Environment Variables, add:
-   ```
-   DSU_ERP_PROXY_URL=https://dsu-erp-proxy.up.railway.app
-   ```
-6. Redeploy the Vercel project
+### Option A: Railway
+1. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo** → select `eshanthotad-datascience/dsu-erp-proxy`.
+2. Add environment variable (optional): `ALLOWED_ORIGIN=https://dsu-paper-hub-l31l.vercel.app`
+3. Copy your public Railway URL (e.g. `https://dsu-erp-proxy-production.up.railway.app`).
+4. Test `https://<your-railway-url>/test-erp` in a browser to verify `reachable: true`.
+
+### Option B: Render
+1. Go to [render.com](https://render.com) → **New Web Service** → connect `eshanthotad-datascience/dsu-erp-proxy` (`render.yaml` is included).
+2. Copy your public Render URL (`https://dsu-erp-proxy.onrender.com`) and test `/test-erp`.
+
+### Connect to Vercel
+1. Open [Vercel Dashboard](https://vercel.com/dashboard) → **dsu-paper-hub** project → **Settings** → **Environment Variables**.
+2. Add `DSU_ERP_PROXY_URL` = your Railway/Render URL (e.g. `https://dsu-erp-proxy-production.up.railway.app`).
+3. Redeploy the Vercel project.
 
 ## Run Locally
 
 ```bash
 npm install
 node server.js
-# or for development with auto-reload:
-npm run dev
 ```
-
-## API
-
-```
-POST /api/erp/attendance
-Content-Type: application/json
-
-{ "username": "26UGENG2233", "password": "your-password" }
-```
-
-Returns the same JSON structure as the Vercel function.
