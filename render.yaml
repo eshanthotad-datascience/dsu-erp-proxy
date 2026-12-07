@@ -9,4 +9,6 @@ services:
     healthCheckPath: /health
     envVars:
       - key: ALLOWED_ORIGIN
-        value: https://dsu-paper-hub-l31l.vercel.app
+        value: https://dsu-hub.vercel.app,https://dsu-paper-hub-l31l.vercel.app
+      - key: PROXY_AUTH_TOKEN
+        sync: false
